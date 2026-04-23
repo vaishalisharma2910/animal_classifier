@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Animal Classifier</title>
+</head>
+<body>
+
+<h1>🐾 Animal Classifier</h1>
+
+<input type="file" id="upload">
+<br><br>
+
+<img id="img" width="250">
+<br><br>
+
+<button id="btn" disabled>Loading Model...</button>
+
+<h2 id="res"></h2>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0"></script>
+
+<script>
+let model;
+const btn = document.getElementById("btn");
+const img = document.getElementById("img");
+const res = document.getElementById("res");
+
+// 🔥 PURE TFJS LOAD (NO tmImage)
+async function loadModel() {
+  try {
+    console.log("Loading model...");
+    
+    model = await tf.loadLayersModel("./model/model.json");
+
+    console.log("✅ Model Loaded");
+
+    btn.disabled = false;
+    btn.innerText = "Predict";
+
+  } catch (e) {
+    console.error("ERROR:", e);
+  }
+}
+
+loadModel();
+
+// upload image
+document.getElementById("upload").onchange = function(e) {
+  const file = e.target.files[0];
+  if (file) img.src = URL.createObjectURL(file);
+};
+
+// predict
+btn.onclick = async function() {
+  const tensor = tf.browser.fromPixels(img)
+    .resizeNearestNeighbor([224, 224])  // standard TM size
+    .toFloat()
+    .div(255.0)
+    .expandDims();
+
+  const prediction = model.predict(tensor);
+  const data = await prediction.data();
+
+  let max = 0;
+  let index = 0;
+
+  for (let i = 0; i < data.length; i++) {
+    if (data[i] > max) {
+      max = data[i];
+      index = i;
+    }
+  }
+
+  res.innerText = "Class " + index + " (" + (max * 100).toFixed(2) + "%)";
+};
+</script>
+
+</body>
+</html>
